@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROI Analysis — Restaurant AI Inventory System</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 2rem 1rem; }
+  .doc-wrap { max-width: 920px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 2.5rem 2.5rem; box-shadow: 0 4px 32px rgba(0,0,0,0.07); }
+  .doc-title { font-family: 'Sora', sans-serif; font-size: 28px; font-weight: 700; color: #111; margin: 0 0 4px; }
+  .doc-subtitle { font-size: 14px; color: #666; margin: 0 0 2rem; }
+  .section-label { font-family: 'Sora', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #888; margin: 0 0 10px; }
+  .section-title { font-family: 'Sora', sans-serif; font-size: 20px; font-weight: 700; color: #111; margin: 0 0 16px; }
+  .panel { border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; border: 1px solid #e8e8e4; }
+  .panel-white { background: #fff; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-box { background: #0c3d2e; border-radius: 10px; padding: 1rem; }
+  .stat-label { font-size: 11px; color: rgba(255,255,255,0.55); margin: 0 0 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-val { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #fff; margin: 0; }
+  .stat-sub { font-size: 11px; color: rgba(255,255,255,0.45); margin: 2px 0 0; }
+  .line-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #f0f0ec; }
+  .line-item:last-child { border-bottom: none; }
+  .line-label { font-size: 14px; color: #555; }
+  .line-val { font-size: 14px; font-weight: 500; color: #111; }
+  .line-val.green { color: #1D9E75; }
+  .line-val.red { color: #E24B4A; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 0; }
+  .total-label { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #111; }
+  .total-val { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 700; color: #1D9E75; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-right: 6px; }
+  .badge-green { background: #E1F5EE; color: #0F6E56; }
+  .badge-blue { background: #E6F1FB; color: #185FA5; }
+  .badge-amber { background: #FAEEDA; color: #854F0B; }
+  .pill { font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; background: #9FE1CB; color: #085041; padding: 4px 14px; border-radius: 20px; }
+  .callout { background: #1D9E75; border-radius: 10px; padding: 1rem 1.25rem; margin-top: 1.25rem; }
+  .callout p { color: #fff; font-size: 14px; margin: 0; line-height: 1.7; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .divider { height: 1px; background: #eee; margin: 1.75rem 0; }
+  .quote-box { border-left: 3px solid #1D9E75; padding: 0.75rem 1rem; background: #E1F5EE; border-radius: 0 8px 8px 0; margin: 1rem 0; }
+  .quote-box p { font-size: 13px; color: #0F6E56; font-style: italic; margin: 0; line-height: 1.6; }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-label { font-size: 13px; color: rgba(255,255,255,0.7); }
+  .summary-val { font-size: 13px; font-weight: 600; color: #9FE1CB; }
+  h3.sub { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #111; margin: 0 0 12px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+  .icon-row { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; }
+  .icon-dot { width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; flex-shrink: 0; margin-top: 6px; }
+  .icon-dot.blue { background: #378ADD; }
+  .icon-dot.amber { background: #EF9F27; }
+  .icon-text { font-size: 14px; color: #555; line-height: 1.6; }
+  .icon-text strong { color: #111; font-weight: 500; }
+  @media (max-width: 640px) {
+    .two-col { grid-template-columns: 1fr; }
+    .stat-row { grid-template-columns: 1fr 1fr; }
+    .doc-wrap { padding: 1.5rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="doc-wrap">
+
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:2rem;">
+    <div>
+      <p class="section-label">ROI Analysis</p>
+      <h1 class="doc-title">Restaurant AI Inventory System</h1>
+      <p class="doc-subtitle">Full economic case for operators and Toast partnership &middot; $30/month product</p>
+    </div>
+    <div class="pill">$30 / mo</div>
+  </div>
+
+  <!-- Section 1 -->
+  <p class="section-label">Part 1</p>
+  <p class="section-title">ROI for the Restaurant</p>
+
+  <div class="stat-row">
+    <div class="stat-box"><p class="stat-label">Annual Cost</p><p class="stat-val">$360</p><p class="stat-sub">$30/month</p></div>
+    <div class="stat-box"><p class="stat-label">Total Annual Benefit</p><p class="stat-val">$69,240</p><p class="stat-sub">Typical $1M restaurant</p></div>
+    <div class="stat-box"><p class="stat-label">ROI</p><p class="stat-val">19,133%</p><p class="stat-sub">192x return</p></div>
+    <div class="stat-box"><p class="stat-label">Payback Period</p><p class="stat-val">1.9 days</p><p class="stat-sub">Pays for full year in under 2 days</p></div>
+  </div>
+
+  <div class="panel panel-white">
+    <h3 class="sub">Annual benefit breakdown — $1M revenue restaurant</h3>
+    <div class="line-item"><span class="line-label"><span class="badge badge-green">1</span> Food cost variance reduction (2 pts on $1M)</span><span class="line-val green">$20,000</span></div>
+    <div class="line-item"><span class="line-label"><span class="badge badge-green">2</span> Time savings — 12 hrs/week &times; $25/hr manager wage</span><span class="line-val green">$15,600</span></div>
+    <div class="line-item"><span class="line-label"><span class="badge badge-amber">3</span> Theft/waste detection (conservative)</span><span class="line-val green">$20,000</span></div>
+    <div class="line-item"><span class="line-label"><span class="badge badge-amber">4</span> Over-ordering prevention (food spoilage/poor forecasting)</span><span class="line-val green">$10,000</span></div>
+    <div class="line-item"><span class="line-label"><span class="badge badge-blue">5</span> Under-ordering prevention (86&rsquo;d items, lost sales)</span><span class="line-val green">$3,640</span></div>
+    <div style="border-top: 1.5px solid #eee; margin-top: 8px;">
+      <div class="total-row"><span class="total-label">Total Annual Benefit</span><span class="total-val">$69,240</span></div>
+      <div class="total-row" style="padding-top:6px;"><span style="font-size:13px;color:#888;">Conservative (catches half the issues)</span><span style="font-size:15px;font-weight:600;color:#1D9E75;">$34,620</span></div>
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-bottom:1rem;">
+    <div>
+      <div class="icon-row"><div class="icon-dot"></div><div class="icon-text"><strong>Food cost example:</strong> Theoretical 28%, actual 32% = 4-point variance. For $1M restaurant, a 2-pt improvement saves $20,000/year.</div></div>
+      <div class="icon-row"><div class="icon-dot"></div><div class="icon-text"><strong>Time savings:</strong> Managers spend massive time on manual inventory/ordering. 12 hours/week redirected to floor management, customer service, staff training.</div></div>
+    </div>
+    <div>
+      <div class="icon-row"><div class="icon-dot amber"></div><div class="icon-text"><strong>Theft example:</strong> "Food cost is 34%, they're telling me nothing's being wasted" — Reality: bartender giving away drinks, stuff going out the back door. Caught weekly via variance reports.</div></div>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text"><strong>Under-ordering:</strong> Friday night, salmon is 86'd — customer orders lower-margin chicken or leaves entirely. Conservative: 2–3 lost sales/week &times; $35 avg check &times; 52 weeks.</div></div>
+    </div>
+  </div>
+
+  <div class="quote-box">
+    <p>Justin's napkin math: If the system catches "ONE missing case of product per month" it pays for itself. Average case cost: $200–$300 = $2,400–$3,600/year benefit for $360 cost = 7–10x return on the absolute minimum scenario.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Section 2 -->
+  <p class="section-label">Part 2</p>
+  <p class="section-title">ROI for Toast &mdash; Why They'll Push This Hard</p>
+
+  <div class="two-col">
+    <div class="panel panel-white">
+      <div class="tag-row"><span class="badge badge-green">Reason 1</span></div>
+      <h3 class="sub">Customer Retention Value</h3>
+      <div class="line-item"><span class="line-label">Avg Toast customer processing/yr</span><span class="line-val">$500K–$1M</span></div>
+      <div class="line-item"><span class="line-label">Toast fee revenue per customer/yr</span><span class="line-val">$12K–$25K</span></div>
+      <div class="line-item"><span class="line-label">Restaurant failure rate, Year 1</span><span class="line-val red">30%</span></div>
+      <div class="line-item"><span class="line-label">Failure rate, 3 years</span><span class="line-val red">50%</span></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f0f0ec;">
+        <p style="font-size:12px;color:#888;margin:0 0 8px;">At 100K customers:</p>
+        <div class="line-item"><span class="line-label">2% churn reduction — 600 fewer &times; $18K</span><span class="line-val green">$10.8M/yr</span></div>
+        <div class="line-item"><span class="line-label">5% reduction — 1,500 fewer &times; $18K</span><span class="line-val green">$27M/yr</span></div>
+        <div class="line-item"><span class="line-label">Referral fees (20% of $36M sub revenue)</span><span class="line-val green">$7.2M/yr</span></div>
+      </div>
+    </div>
+
+    <div class="panel panel-white">
+      <div class="tag-row"><span class="badge badge-blue">Reason 2</span></div>
+      <h3 class="sub">Competitive Differentiation</h3>
+      <p style="font-size:13px;color:#555;margin:0 0 12px;line-height:1.6;">Toast competes with Square, Clover, Lightspeed, Aloha, NCR. Without us, Toast loses deals when operators ask about inventory management.</p>
+      <div class="quote-box" style="margin:0 0 12px;">
+        <p>With us: "We're the only POS with AI-powered variance management built in. $30/month, saves operators $20K–$30K/year."</p>
+      </div>
+      <div class="line-item"><span class="line-label">Toast avg customer LTV</span><span class="line-val">$100K–$200K</span></div>
+      <div class="line-item"><span class="line-label">New customers/month</span><span class="line-val">3,000–5,000</span></div>
+      <div class="line-item"><span class="line-label">+1% close rate = 420/yr &times; $150K LTV</span><span class="line-val green">$63M LTV</span></div>
+      <div class="line-item"><span class="line-label">+3% close rate = 1,260/yr &times; $150K LTV</span><span class="line-val green">$189M LTV</span></div>
+    </div>
+
+    <div class="panel panel-white">
+      <div class="tag-row"><span class="badge badge-amber">Reason 3</span></div>
+      <h3 class="sub">Upsell Enabler</h3>
+      <p style="font-size:13px;color:#555;margin:0 0 12px;line-height:1.6;">Restaurants that succeed adopt more Toast products. We keep restaurants healthy — healthy restaurants invest in growth tools.</p>
+      <div class="line-item"><span class="line-label">POS only</span><span class="line-val">$165/mo to Toast</span></div>
+      <div class="line-item"><span class="line-label">POS + payroll + loyalty + online ordering</span><span class="line-val">$500+/mo to Toast</span></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f0f0ec;">
+        <p style="font-size:12px;color:#888;margin:0 0 8px;">At 100K customers, 20% higher ARPU:</p>
+        <div class="line-item"><span class="line-label">100K &times; $35/mo extra = $3.5M/mo</span><span class="line-val green">$42M/yr</span></div>
+      </div>
+    </div>
+
+    <div class="panel panel-white">
+      <div class="tag-row"><span class="badge badge-blue">Reason 4</span></div>
+      <h3 class="sub">Data &amp; Insights</h3>
+      <p style="font-size:13px;color:#555;margin:0 0 12px;line-height:1.6;">Tracking inventory, waste, variance, ordering patterns across 100K restaurants. What Toast could do with that data:</p>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text">Benchmark reports: "Your food cost is 32%, avg for your category is 28%"</div></div>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text">Supplier negotiations: "Our network buys $500M/year in protein, we should get volume discounts"</div></div>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text">Predictive analytics: "Restaurants with X variance pattern are 2x more likely to churn"</div></div>
+      <p style="font-size:12px;color:#888;margin:10px 0 0;font-style:italic;">Data is the moat in SaaS — makes Toast's platform stickier.</p>
+    </div>
+  </div>
+
+  <!-- Toast summary dark panel -->
+  <div style="background:#042C53;border-radius:14px;padding:1.75rem;margin-bottom:1.25rem;">
+    <p class="section-label" style="color:rgba(255,255,255,0.4);">The deal Toast can't refuse</p>
+    <p style="font-family:'Sora',sans-serif;font-size:18px;font-weight:700;color:#fff;margin:0 0 1.25rem;">Total Value to Toast at 100K Customer Scale</p>
+    <div class="summary-row"><span class="summary-label">Retained processing revenue + referral fees (prevented churn)</span><span class="summary-val">$18M–$34M/yr</span></div>
+    <div class="summary-row"><span class="summary-label">Incremental LTV from closing more deals</span><span class="summary-val">$63M–$189M</span></div>
+    <div class="summary-row"><span class="summary-label">Higher ARPU from upsell enablement</span><span class="summary-val">$42M/yr</span></div>
+    <div style="border-top:1px solid rgba(255,255,255,0.2);margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-family:'Sora',sans-serif;font-size:15px;font-weight:700;color:#fff;">Total value to Toast</span>
+      <span style="font-family:'Sora',sans-serif;font-size:22px;font-weight:700;color:#9FE1CB;">$123M–$265M/yr</span>
+    </div>
+    <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,0.15);display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div>
+        <p style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;margin:0 0 6px;">Toast's investment required</p>
+        <p style="font-size:14px;color:rgba(255,255,255,0.8);margin:0;line-height:1.6;">~20 hours engineering time to validate integration, train sales reps, list in marketplace. ~$50K internal cost.</p>
+      </div>
+      <div>
+        <p style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;margin:0 0 6px;">Toast's ROI</p>
+        <p style="font-family:'Sora',sans-serif;font-size:24px;font-weight:700;color:#9FE1CB;margin:0;">2,460x–5,300x</p>
+        <p style="font-size:13px;color:rgba(255,255,255,0.5);margin:4px 0 0;">$123M–$265M value for ~$50K cost</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- The pitch -->
+  <div class="callout">
+    <p style="font-family:'Sora',sans-serif;font-size:12px;font-weight:700;color:#9FE1CB;margin:0 0 8px;letter-spacing:1px;text-transform:uppercase;">The Pitch to Toast (via North Peak / Justin)</p>
+    <p style="font-size:14px;color:#fff;margin:0;line-height:1.8;">"Your 165,000+ customers are bleeding $20K–$30K/year in food cost variance. They're closing down because they can't control costs. We solve this for $30/month. You keep them alive, they keep processing transactions, you make more money. Oh, and we'll give you 20% of our revenue just for mentioning us in your sales calls. This costs you nothing and makes you hundreds of millions. When can we start?"</p>
+  </div>
+
+  <!-- Give/Get -->
+  <div class="two-col" style="margin-top:1.25rem;">
+    <div class="panel panel-white">
+      <h3 class="sub" style="color:#185FA5;">What Toast gives us</h3>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text">Distribution — 500 sales reps pitch us across 165,000+ locations</div></div>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text">Credibility — Toast-certified partner badge</div></div>
+      <div class="icon-row"><div class="icon-dot blue"></div><div class="icon-text">Customer access — proven install base</div></div>
+    </div>
+    <div class="panel panel-white">
+      <h3 class="sub" style="color:#1D9E75;">What we give Toast</h3>
+      <div class="icon-row"><div class="icon-dot"></div><div class="icon-text">$18M–$34M/yr retained processing + referral revenue</div></div>
+      <div class="icon-row"><div class="icon-dot"></div><div class="icon-text">$63M–$189M incremental LTV from better close rates</div></div>
+      <div class="icon-row"><div class="icon-dot"></div><div class="icon-text">$42M/yr higher ARPU from healthier customers</div></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
